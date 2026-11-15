@@ -1,7 +1,7 @@
 # I really don't like how light ghostty renders fonts by default.
 # This configuration fixes it, albeit only on macos:
 font-thicken = true
-font-thicken-strength = 50
+font-thicken-strength = 150
 macos-option-as-alt = left
 mouse-hide-while-typing = true
 
