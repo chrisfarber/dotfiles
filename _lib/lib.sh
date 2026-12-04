@@ -237,3 +237,37 @@ function linux {
   fi
   return 1
 }
+
+# Ensure ~/.ssh/config starts with the given line. ssh config is first-match-wins,
+# so an Include on the first line lets dotfiles-managed settings take precedence
+# over whatever tools add to the file. Any other copies of the line are removed,
+# so re-running never accumulates duplicates even if a tool inserts above it.
+function ssh_config_prepend {
+  local line="$1"
+  local config="$HOME/.ssh/config"
+
+  if [[ -L $config ]]; then
+    echo "WARNING: $config is a symlink; not modifying it"
+    return 1
+  fi
+  if [[ -f $config && "$(head -n 1 "$config")" == "$line" ]] &&
+     [[ $(grep -cxF -- "$line" "$config") -eq 1 ]]; then
+    echo "Already first line of $config: $line"
+    return 0
+  fi
+  if [[ -v DRY_RUN ]]; then
+    echo "DRY RUN: move/prepend to top of $config: $line"
+    return 0
+  fi
+
+  echo "RUN: move/prepend to top of $config: $line"
+  local tmp=$(mktemp)
+  {
+    print -r -- "$line"
+    print
+    # the rest of the file, minus other copies of the line and leading blank lines
+    [[ -f $config ]] && grep -vxF -- "$line" "$config" | awk 'NF { body = 1 } body'
+  } > "$tmp"
+  mv "$tmp" "$config"
+  chmod 600 "$config"
+}

@@ -1,9 +1,12 @@
 directory_with_mode ".ssh" 700
+directory_with_mode ".ssh/config.d" 700
+directory_with_mode ".ssh/cm" 700
 
-# 2025-01-03 - disabling this, because various tools keep polluting
-# the .ssh/config file and I don't have much customization in it anyway.
+symlink "config" ".ssh/config.d/99-dotfiles.conf"
+ssh_config_prepend "Include ~/.ssh/config.d/*"
 
-# symlink "config" ".ssh/config"
+# Point SSH_AUTH_SOCK at 1Password locally, or at the forwarded agent over SSH.
+zsh_env 05 "agent.sh"
 
 symlink "chris_2026.pub" ".ssh/signing_key.pub"
 authorize_ssh_key "chris_2026.pub"

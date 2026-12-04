@@ -1,6 +1,29 @@
-ServerAliveInterval     15
+# Managed by dotfiles: ssh/config, linked to ~/.ssh/config.d/99-dotfiles.conf.
+# ~/.ssh/config includes config.d/* on its first line, and ssh keeps the
+# first value it finds for each option, so these settings win over anything
+# tools append to ~/.ssh/config.
+#
+# Per-host settings (including agent forwarding) live in unmanaged files
+# that sort before this one, e.g. ~/.ssh/config.d/10-somehost.conf, so they
+# beat the defaults below. To forward 1Password's agent to a trusted host:
+#
+#   Host somehost somehost.example.com
+#     HostName somehost.example.com
+#     ForwardAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
+#
+# Give ForwardAgent the socket path rather than `yes`: `yes` forwards the ssh
+# process's SSH_AUTH_SOCK, and GUI apps that run their own ssh have launchd's
+# agent there, not 1Password. List the full hostname too, since such apps may
+# not use the short alias. Only forward to hosts you trust: root (or anything
+# running as you) on the far end can use the agent while a session is open.
 
 Host *
-  AddKeysToAgent yes
-
-Include ~/.ssh/config.d/*
+  ForwardAgent no
+  ServerAliveInterval 15
+  ServerAliveCountMax 3
+  # Reuse one connection per host: later ssh/scp/git/jj to the same host skip
+  # the handshake and the agent approval. Options like ForwardAgent are fixed
+  # by whichever connection became the master; `ssh -O exit HOST` resets it.
+  ControlMaster auto
+  ControlPath ~/.ssh/cm/%C
+  ControlPersist 10m

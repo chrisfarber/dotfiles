@@ -22,6 +22,8 @@ config user.signingKey "~/.ssh/signing_key.pub"
 config commit.gpgsign true
 config tag.gpgsign true
 
-if macos; then
-  config gpg.ssh.program "/Applications/1Password.app/Contents/MacOS/op-ssh-sign"
+# Signing uses plain ssh-keygen with SSH_AUTH_SOCK (see ssh/agent.sh) rather
+# than 1Password's op-ssh-sign, so it also works over a forwarded agent.
+if git config --global --get gpg.ssh.program >/dev/null; then
+  run git config --global --unset gpg.ssh.program
 fi

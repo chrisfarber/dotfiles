@@ -1,3 +1,3 @@
-[signing.backends.ssh]
-# https://developer.1password.com/docs/ssh/git-commit-signing/#step-1-configure-git-commit-signing-with-ssh
-program = "/Applications/1Password.app/Contents/MacOS/op-ssh-sign"
+# Commit signing used to go through 1Password's op-ssh-sign here. It now uses
+# jj's default (ssh-keygen) with SSH_AUTH_SOCK from ssh/agent.sh, so it works
+# the same locally and over a forwarded agent on a remote host.
