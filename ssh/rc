@@ -1,0 +1,25 @@
+# Run by sshd (with /bin/sh) at the start of every login to this machine,
+# interactive or not. Linked to ~/.ssh/rc by ssh/install.sh.
+#
+# Each login with a forwarded agent gets a fresh socket that disappears when
+# the login ends. Long-lived processes (herdr's remote core, zellij, tmux)
+# keep whatever path they started with, so they lose the agent on reconnect.
+# Point a stable path at the newest live socket; ssh/agent.sh exports that
+# stable path instead of the per-login one.
+#
+# Must print nothing: stdout here goes to the client, ahead of the command's
+# own output, and would corrupt protocols like herdr-core's.
+
+if [ -S "$SSH_AUTH_SOCK" ] && [ "$SSH_AUTH_SOCK" != "$HOME/.ssh/agent.sock" ]; then
+  ln -sfn "$SSH_AUTH_SOCK" "$HOME/.ssh/agent.sock"
+fi
+
+# Having ~/.ssh/rc stops sshd from running xauth itself, so do it here to keep
+# X11 forwarding working (this is the snippet from sshd(8)).
+if read proto cookie && [ -n "$DISPLAY" ]; then
+  if [ "$(echo "$DISPLAY" | cut -c1-10)" = 'localhost:' ]; then
+    echo add "unix:$(echo "$DISPLAY" | cut -c11-)" "$proto" "$cookie"
+  else
+    echo add "$DISPLAY" "$proto" "$cookie"
+  fi | xauth -q -
+fi
