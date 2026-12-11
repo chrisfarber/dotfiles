@@ -17,6 +17,7 @@ step "helix"
 step "zellij"
 step "jj"
 step "herdr"
+step "agents"
 
 if macos; then
   step "homebrew"
