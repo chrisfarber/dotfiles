@@ -19,10 +19,10 @@ Read-only: never change, kill, or remove anything.
 
    Skip `default`. For each other workspace, get its path with `jj --no-pager workspace root --name <slug>`. Its session is labeled `$(basename <path>)` (`<repo>-<slug>`).
 
-2. **Gather per workspace:**
-   - Description and change ID: `jj --no-pager -R <path> log -r @ --no-graph -T 'change_id.short() ++ " " ++ description.first_line() ++ "\n"'`
-   - Own commits: count of `trunk()..@`, and how many are unpushed: `trunk()..@ ~ ::remote_bookmarks()`.
-   - Whether the only own commit is empty: `trunk()..@ & empty()`.
-   - Session: present or missing. If present, read the end of `rex capture -s <session-id> | tail -15` and judge whether the agent is busy (still working) or idle (waiting for input, or exited to a shell). If you can't tell, say so.
+2. **Gather per workspace** (always pass `--ignore-working-copy` and query `<slug>@` from the current repo, so you never snapshot a workspace while an agent is editing it):
+   - Description and change ID: `jj --no-pager --ignore-working-copy log -r '<slug>@' --no-graph -T 'change_id.short() ++ " " ++ description.first_line() ++ "\n"'`
+   - Own commits: count of `trunk()..<slug>@`, and how many are unpushed: `trunk()..<slug>@ ~ ::remote_bookmarks()`.
+   - Unpushed non-empty commits: `trunk()..<slug>@ ~ ::remote_bookmarks() ~ empty()`. If this is empty, the workspace has no unpushed file changes (only pushed work or empty changes).
+   - Session: present or missing. If present, read the end of `rex capture -s <session-id> --trim | tail -15` (and `rex block call -b <block-id> process` if needed) and judge whether the agent is busy (still working) or idle (waiting for input, or exited). If you can't tell, say so.
 
-3. **Report a table:** slug, description, session (busy, idle, or none), own commits, unpushed commits. Below it, name the workspaces that look ready for `/cleanup-task`: idle or no session, and either nothing unpushed or only an empty change.
+3. **Report a table:** slug, description, session (busy, idle, or none), own commits, unpushed commits. Below it, name the workspaces that look ready for `/cleanup-task`: idle or no session, and no unpushed non-empty commits.
