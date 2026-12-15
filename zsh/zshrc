@@ -17,9 +17,7 @@ stty stop undef #disable ^s so the bindkey works
 fpath=(~/.zsh/functions $fpath)
 fpath=(/usr/local/share/zsh-completions $fpath)
 
-if [[ -n `whence colorls` ]]; then
-  alias ls="colorls -FG" # this is for OpenBSD
-elif [[ $(uname) == "Darwin" ]]; then
+if [[ $(uname) == "Darwin" ]]; then
   alias ls="ls -FG"
 else
   alias ls="ls -F --color"
@@ -48,7 +46,7 @@ autoload -Uz compinit
 compinit -u
 # End of lines added by compinstall
 
-for file in ~/.zshrc.d/*; do
+for file in ~/.zshrc.d/*(N-.); do
   source $file
 done
 

@@ -1,9 +1,8 @@
 #!/usr/bin/env zsh
 
-# Skip if this fix has already been applied
-if [[ -n "$CFARBER_MACOS_PATH_HELPER_WORKAROUND_COMPLETE" ]]; then
-  return 0
-fi
+# path_helper runs from /etc/zprofile, so only login shells need this. every
+# login shell needs it, including ones nested inside an already fixed shell.
+[[ -o login ]] || return 0
 
 disturbed_path=($path[@])
 [[ -z "$KNOWN_USER_ENV_PATH" ]] && return 0
@@ -17,6 +16,3 @@ done
 export path
 unset disturbed_path
 unset dir
-
-# Mark that this fix has been applied
-export CFARBER_MACOS_PATH_HELPER_WORKAROUND_COMPLETE=1

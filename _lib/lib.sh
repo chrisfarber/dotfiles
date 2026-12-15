@@ -1,12 +1,14 @@
 function step {
   local root="$0:A:h"
-  cd "$root/$1"
+  cd "$root/$1" || return 1
   print_section $1
   source ./install.sh
-  if [[ $? -ne 0 ]]; then
-  else
-  fi
+  local rc=$?
   cd "$root"
+  if [[ $rc -ne 0 ]]; then
+    echo "FAILED: $1 (exit $rc)"
+  fi
+  return $rc
 }
 
 function print_section {
@@ -14,16 +16,15 @@ function print_section {
 }
 
 function confirm {
-  if [[ ! -o interactive ]]; then
-    # if we aren't in an interactive shell, then proceed as if the user had confirmed.
-    #
-    # yeah, this is dangerous, but it helps when setting up dotfiles in a vscode dev container.
+  # without a terminal there is nobody to ask, so proceed. this helps when setting
+  # up dotfiles in a vscode dev container. callers must back up what they replace.
+  if [[ ! -t 0 ]]; then
     return 0
   fi
 
   local cont
   while true; do
-    vared -p "$1 (y/n): " cont
+    read "cont?$1 (y/n): " || return 1
     cont=${cont:l}
     if [[ $cont == "yes" || $cont == "y" ]]; then
       return 0
@@ -45,14 +46,19 @@ function run {
   return 0
 }
 
+# move something out of the way without destroying it
+function back_up {
+  run mv $1 "$1.backup.$(date +%Y%m%d-%H%M%S)"
+}
+
 function confirm_overwrite {
   local dest=$1
   if [[ -h $dest ]]; then
     run rm $dest
   elif [[ -e $dest ]]; then
     echo "File exists: $dest"
-    if confirm "Overwrite it?"; then
-      run rm $dest
+    if confirm "Back it up and replace it?"; then
+      back_up $dest
     else
       echo "Skipping $dest"
       return 1
@@ -91,9 +97,14 @@ function symlink {
 # symlinked
 function unsymlink {
   local link_path="$HOME/$1"
-  local root_path="$(git rev-parse --show-toplevel)"
+  local root_path
+  root_path="$(git rev-parse --show-toplevel 2>/dev/null)"
+  if [[ -z $root_path ]]; then
+    echo "Not in a git repository, not removing $link_path"
+    return 1
+  fi
   if [[ -L $link_path ]]; then
-    link_dest=$(readlink $link_path)
+    local link_dest=$(readlink $link_path)
     if [[ $link_dest = $root_path/* ]]; then
       run rm $link_path
     else
@@ -107,7 +118,9 @@ function copy_once {
   resolve_file $1
   local source=$resolved
   local dest=$2
-  if [[ -z $dest ]] dest=".$1"
+  if [[ -z $dest ]]; then
+    dest=".$1"
+  fi
   dest=$HOME/$dest
   if [[ ! -e $dest ]]; then
     run cp $source $dest
@@ -121,6 +134,10 @@ function authorize_ssh_key {
   resolve_file $1
   local new_key=$(< $resolved)
   local new_key_blob=$(awk '{print $2}' $resolved)
+  if [[ -z $new_key_blob ]]; then
+    echo "No key found in $resolved, skipping"
+    return 1
+  fi
 
   if [[ -f $authorized_keys ]] && grep -qF "$new_key_blob" "$authorized_keys"; then
     echo "Key already present: authorized_keys"
@@ -128,6 +145,10 @@ function authorize_ssh_key {
     echo "Adding key to authorized_keys"
     if [[ ! -v DRY_RUN ]]; then
       echo "RUN: append key to $authorized_keys"
+      # if the file doesn't end in a newline, start a new line so keys don't merge
+      if [[ -s $authorized_keys && -n $(tail -c1 "$authorized_keys") ]]; then
+        print >> "$authorized_keys"
+      fi
       print "$new_key" >> "$authorized_keys"
     else
       echo "DRY RUN: append key to $authorized_keys"
@@ -143,6 +164,11 @@ function deauthorize_ssh_key {
 
   resolve_file $1
   local old_key_blob=$(awk '{print $2}' $resolved)
+  # an empty blob would match every line in grep -F and wipe authorized_keys
+  if [[ -z $old_key_blob ]]; then
+    echo "No key found in $resolved, skipping"
+    return 1
+  fi
 
   if ! grep -qF "$old_key_blob" "$authorized_keys" 2>/dev/null; then
     echo "Key not found in authorized_keys, skipping"
@@ -163,21 +189,17 @@ function directory {
     return 0
   elif [[ -e $dest ]]; then
     echo "$1 exists but is not a directory"
-    if ! confirm "Overwrite as a directory"; then
+    if ! confirm "Back it up and create a directory?"; then
       return 1
     fi
-    run rm $dest
+    back_up $dest || return 1
   fi
   run mkdir -p $dest
 }
 
 function directory_with_mode {
-  directory $1
-  if [[ $? ]]; then
-    run chmod $2 $HOME/$1
-  else
-    return $?
-  fi
+  directory $1 || return $?
+  run chmod $2 "$HOME/$1"
 }
 
 function git_clone {
@@ -207,7 +229,9 @@ function symlink_zsh {
   directory $destdir
   local nn=$2
   local file=$3
-  if [[ -z $nn ]] nn=99
+  if [[ -z $nn ]]; then
+    nn=99
+  fi
   local dest="$destdir/$nn-$file"
   symlink $file $dest
 }

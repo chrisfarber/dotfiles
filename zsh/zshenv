@@ -3,6 +3,6 @@
 export EDITOR="hx"
 export VISUAL="hx"
 
-for file in ~/.zshenv.d/*; do
+for file in ~/.zshenv.d/*(N-.); do
   source $file
 done
