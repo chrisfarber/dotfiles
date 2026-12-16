@@ -11,6 +11,9 @@ symbol = "ⓔ "
 [nodejs]
 symbol = "[⬢](bold green) "
 
+[lua]
+disabled = true
+
 [pulumi]
 symbol = "🧊 "
 
