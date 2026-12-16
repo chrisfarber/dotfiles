@@ -16,7 +16,7 @@ step "git"
 step "helix"
 step "zellij"
 step "jj"
-step "herdr"
+# step "herdr"
 step "rex"
 step "agents"
 
