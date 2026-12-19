@@ -5,7 +5,7 @@ directory_with_mode ".ssh" 700
 
 # symlink "config" ".ssh/config"
 
-symlink "chris_2026.pub" ".ssh/signing_key.pub"
+unsymlink ".ssh/signing_key.pub"
 authorize_ssh_key "chris_2026.pub"
 
 deauthorize_ssh_key "chris_2022.pub"

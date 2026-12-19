@@ -22,6 +22,5 @@ config user.signingKey "~/.ssh/signing_key.pub"
 config commit.gpgsign true
 config tag.gpgsign true
 
-if macos; then
-  config gpg.ssh.program "/Applications/1Password.app/Contents/MacOS/op-ssh-sign"
-fi
+# Remove the old 1Password signing program; ssh-keygen + the SSH agent handle signing now.
+git config --global --unset gpg.ssh.program || true
