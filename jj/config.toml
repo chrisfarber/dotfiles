@@ -28,6 +28,7 @@ bup- = ["bookmark", "move", "--from", "heads(::@- & bookmarks())", "--to", "@-"]
 mine = ["bookmark", "list", "-r", "mine()"]
 bl = ["bookmark", "list"]
 bc = ["bookmark", "create"]
+ab = ["abandon"]
 
 # From https://isaaccorbrey.com/notes/jujutsu-megamerges-for-fun-and-profit:
 stack = ["rebase", "--after", "trunk()", "--before", "closest_merge(@)", "--revision"]
