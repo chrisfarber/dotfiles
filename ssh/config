@@ -1,6 +1,12 @@
+# Managed by dotfiles: ssh/config, linked to ~/.ssh/config.d/99-dotfiles.conf.
+# ~/.ssh/config includes config.d/* on its first line, and ssh keeps the
+# first value it finds for each option, so these settings win over anything
+# tools append to ~/.ssh/config.
+#
+# Per-host settings live in unmanaged files that sort before this one, e.g.
+# ~/.ssh/config.d/10-somehost.conf, so they beat the defaults below.
+
 ServerAliveInterval     15
 
 Host *
   AddKeysToAgent yes
-
-Include ~/.ssh/config.d/*
