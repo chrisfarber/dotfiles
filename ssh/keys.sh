@@ -1,6 +1,6 @@
 #!/usr/bin/env zsh
-# Authorize hardware recovery keys (with verify-required) and default
-# approval-required keys, while deauthorizing silent exception and revoked keys.
+# Authorize universal keys (with verify-required for hw-* keys) and *-ask keys,
+# while deauthorizing *-auto and revoked keys.
 set -euo pipefail
 
 script_dir="${0:A:h}"
@@ -19,12 +19,12 @@ done
 for f in "$keys_dir"/*.pub(N); do
   [[ -f "$f" ]] || continue
   case "${f:t}" in
-    *-hw-[0-9]*.pub|*-silent.pub) continue ;;
+    *-hw-[0-9]*.pub|*-auto.pub) continue ;;
   esac
   authorize_key "$f"
 done
 
-for f in "$keys_dir"/*-silent.pub(N); do
+for f in "$keys_dir"/*-auto.pub(N); do
   [[ -f "$f" ]] || continue
   deauthorize_key "$f"
 done

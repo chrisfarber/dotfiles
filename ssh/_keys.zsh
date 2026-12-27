@@ -1,12 +1,14 @@
 # Shared helpers for managing ~/.ssh/authorized_keys.
-# Sourced by ssh/keys.sh and ssh/keys-silent.sh.
+# Sourced by ssh/keys.sh and ssh/keys-auto.sh.
 
 ensure_authorized_keys() {
-  local ssh_dir="$HOME/.ssh"
-  local auth_keys="$ssh_dir/authorized_keys"
+  local auth_keys="${AUTH_KEYS_FILE:-$HOME/.ssh/authorized_keys}"
+  local ssh_dir="${auth_keys:h}"
 
   mkdir -p "$ssh_dir"
-  chmod 700 "$ssh_dir"
+  if [[ -z "${AUTH_KEYS_FILE:-}" ]]; then
+    chmod 700 "$ssh_dir"
+  fi
   touch "$auth_keys"
   chmod 600 "$auth_keys"
 }
@@ -25,7 +27,7 @@ read_pub_key() {
 authorize_key() {
   local file="$1"
   local prefix="${2:-}"
-  local auth_keys="$HOME/.ssh/authorized_keys"
+  local auth_keys="${AUTH_KEYS_FILE:-$HOME/.ssh/authorized_keys}"
   local REPLY=""
 
   read_pub_key "$file" || return 0
@@ -65,7 +67,7 @@ authorize_key() {
 
 deauthorize_key() {
   local file="$1"
-  local auth_keys="$HOME/.ssh/authorized_keys"
+  local auth_keys="${AUTH_KEYS_FILE:-$HOME/.ssh/authorized_keys}"
   local REPLY=""
 
   read_pub_key "$file" || return 0
