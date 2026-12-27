@@ -6,7 +6,13 @@
 # Per-host settings live in unmanaged files that sort before this one, e.g.
 # ~/.ssh/config.d/10-somehost.conf, so they beat the defaults below.
 
-ServerAliveInterval     15
-
 Host *
-  AddKeysToAgent yes
+  ForwardAgent no
+  ServerAliveInterval 15
+  ServerAliveCountMax 3
+  # Connection multiplexing is opt-in per host (in ~/.ssh/config.d/10-*.conf)
+  # so `ask` hosts keep per-connection approval. Opt a host in with:
+  #   ControlMaster auto
+  #   ControlPersist 10m
+  # Use `ssh -O exit HOST` to close an active master connection.
+  ControlPath ~/.ssh/cm/%C
